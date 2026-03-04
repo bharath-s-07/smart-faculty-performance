@@ -1,54 +1,64 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
+import {
+  clearStoredSession,
+  getStoredSession,
+  setStoredSession,
+  type AuthSession,
+  type AuthUser,
+  type UserRole,
+} from "@/lib/auth"
 
-export type Role = "admin" | "faculty" | "student"
+export type Role = UserRole
 
-export interface UserInfo {
-  name: string
-  email: string
-  role: Role
-  department: string
-  avatar: string
-}
-
-const users: Record<Role, UserInfo> = {
-  admin: {
-    name: "Dr. Rajesh Kumar",
-    email: "admin@sfpp.edu",
-    role: "admin",
-    department: "Administration",
-    avatar: "RK",
-  },
-  faculty: {
-    name: "Dr. Priya Sharma",
-    email: "priya.sharma@sfpp.edu",
-    role: "faculty",
-    department: "Computer Science",
-    avatar: "PS",
-  },
-  student: {
-    name: "Ankit Verma",
-    email: "ankit.verma@sfpp.edu",
-    role: "student",
-    department: "Computer Science",
-    avatar: "AV",
-  },
+const guestUser: AuthUser = {
+  id: "guest",
+  name: "Guest User",
+  username: "guest",
+  email: "guest@artscollege.edu",
+  role: "student",
+  department: "Commerce",
+  status: "inactive",
+  belongsToArtsCollege: true,
+  avatar: "GU",
 }
 
 interface RoleContextValue {
   role: Role
-  setRole: (role: Role) => void
-  user: UserInfo
+  user: AuthUser
+  isAuthenticated: boolean
+  setSession: (session: AuthSession) => void
+  logout: () => void
 }
 
 const RoleContext = createContext<RoleContextValue | null>(null)
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>("admin")
+  const [session, setSessionState] = useState<AuthSession | null>(() => getStoredSession())
+
+  const value = useMemo<RoleContextValue>(() => {
+    const user = session?.user ?? guestUser
+    const role = user.role
+    const isAuthenticated = Boolean(session?.token)
+
+    return {
+      role,
+      user,
+      isAuthenticated,
+      setSession: (nextSession) => {
+        setStoredSession(nextSession)
+        setSessionState(nextSession)
+      },
+      logout: () => {
+        clearStoredSession()
+        setSessionState(null)
+      },
+    }
+  }, [session])
 
   return (
-    <RoleContext.Provider value={{ role, setRole, user: users[role] }}>
+    <RoleContext.Provider value={value}>
       {children}
     </RoleContext.Provider>
   )

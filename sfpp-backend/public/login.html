@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card" style="max-width: 440px; margin: 40px auto">
+        <h1>System Login</h1>
+        <p class="muted">Use your generated email and password.</p>
+        <form id="loginForm">
+          <label for="identifier">Email / Username</label>
+          <input id="identifier" type="text" required />
+          <label for="password">Password</label>
+          <input id="password" type="password" required />
+          <button type="submit">Sign In</button>
+        </form>
+        <p id="message" class="error"></p>
+      </div>
+    </div>
+    <script src="/scripts/login.js"></script>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Dashboard</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Staff Dashboard</h1>
+        <p class="muted">Only STAFF users can access this page.</p>
+        <button id="logoutBtn" class="secondary" style="max-width: 160px">Logout</button>
+      </div>
+
+      <div class="card">
+        <h2>Create Faculty</h2>
+        <form id="facultyForm" class="row">
+          <div>
+            <label for="facultyName">Faculty Name</label>
+            <input id="facultyName" required />
+          </div>
+          <div style="display: flex; align-items: end">
+            <button type="submit">Create Faculty</button>
+          </div>
+        </form>
+        <p id="facultyMsg"></p>
+      </div>
+
+      <div class="card">
+        <h2>Create Student</h2>
+        <form id="studentForm" class="row">
+          <div>
+            <label for="studentName">Student Name</label>
+            <input id="studentName" required />
+          </div>
+          <div>
+            <label for="studentGroup">Group</label>
+            <select id="studentGroup">
+              <option value="ARTS">ARTS</option>
+              <option value="SCIENCE">SCIENCE</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1">
+            <button type="submit">Create Student</button>
+          </div>
+        </form>
+        <p id="studentMsg"></p>
+      </div>
+
+      <div class="card">
+        <h2>Faculty and Student Records</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Group</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <script src="/scripts/staff-dashboard.js"></script>
+  </body>
+</html>

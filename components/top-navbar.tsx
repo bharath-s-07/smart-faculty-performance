@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import { Bell } from "lucide-react"
 import { useRole } from "@/lib/role-context"
@@ -36,8 +36,9 @@ const pageTitles: Record<string, string> = {
 }
 
 export function TopNavbar() {
+  const router = useRouter()
   const pathname = usePathname()
-  const { user } = useRole()
+  const { user, logout } = useRole()
   const unreadCount = notifications.filter((n) => !n.read).length
   const pageTitle = pageTitles[pathname] || "Dashboard"
 
@@ -122,8 +123,13 @@ export function TopNavbar() {
                 <Link href="/dashboard/settings">Settings</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/login">Logout</Link>
+              <DropdownMenuItem
+                onClick={() => {
+                  logout()
+                  router.push("/login")
+                }}
+              >
+                Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

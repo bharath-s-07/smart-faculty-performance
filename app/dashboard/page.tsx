@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { StarRating } from "@/components/star-rating"
+import { AdminStaffManager } from "@/components/admin-staff-manager"
 import Link from "next/link"
 import {
   Users,
@@ -179,6 +180,8 @@ export default function DashboardPage() {
         {role === "faculty" && <FacultyPanel />}
         {role === "student" && <StudentPanel />}
       </div>
+
+      {role === "admin" && <AdminStaffManager />}
     </div>
   )
 }

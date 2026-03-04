@@ -5,6 +5,8 @@
     "main": "index.js",
     "scripts": {
         "check": "node -e \"require('./src/app'); console.log('app-ok')\"",
+        "seed:admin": "node ./src/jobs/seedAdmin.js",
+        "seed:staff": "node ./src/jobs/seedStaff.js",
         "dev": "nodemon server.js",
         "start": "node server.js"
     },

@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const ApiError = require("../utils/ApiError");
+const { User } = require("../models");
 
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
 
@@ -11,7 +12,15 @@ function authMiddleware(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: decoded.id, role: decoded.role };
+    const user = await User.findById(decoded.id).select("role status must_change_password");
+    if (!user || user.status !== "ACTIVE") {
+      return next(new ApiError(401, "User inactive or not found", "INVALID_TOKEN"));
+    }
+    req.user = {
+      id: String(decoded.id),
+      role: user.role,
+      mustChangePassword: Boolean(user.must_change_password),
+    };
     return next();
   } catch (error) {
     return next(new ApiError(401, "Invalid or expired token", "INVALID_TOKEN"));

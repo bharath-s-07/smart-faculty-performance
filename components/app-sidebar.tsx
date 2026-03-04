@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
   LayoutDashboard,
   BarChart3,
@@ -15,7 +15,6 @@ import {
   GraduationCap,
 } from "lucide-react"
 import { useRole } from "@/lib/role-context"
-import { RoleSwitcher } from "@/components/role-switcher"
 import { cn } from "@/lib/utils"
 import {
   Sidebar,
@@ -43,7 +42,8 @@ const navItems = [
 ]
 
 export function AppSidebar() {
-  const { role } = useRole()
+  const { role, logout } = useRole()
+  const router = useRouter()
   const pathname = usePathname()
 
   const filteredItems = navItems.filter((item) => item.roles.includes(role))
@@ -98,17 +98,18 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-4">
-        <div className="group-data-[collapsible=icon]:hidden">
-          <RoleSwitcher />
-        </div>
-        <SidebarSeparator className="my-2" />
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Logout">
-              <Link href="/login" className="text-sidebar-foreground/70 hover:text-sidebar-foreground">
+            <SidebarMenuButton
+              tooltip="Logout"
+              className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
+              onClick={() => {
+                logout()
+                router.push("/login")
+              }}
+            >
                 <LogOut className="h-4 w-4" />
                 <span>Logout</span>
-              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
