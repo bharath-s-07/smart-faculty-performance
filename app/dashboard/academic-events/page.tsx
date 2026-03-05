@@ -53,7 +53,7 @@ export default function AcademicEventsPage() {
       date: newDate,
       time: newTime || "TBD",
       department: newDept || "All Departments",
-      targetRoles: ["faculty", "student"],
+      targetRoles: ["teacher", "student"],
       registered: false,
     }
     setEvents((prev) => [newEvent, ...prev])
@@ -208,7 +208,7 @@ export default function AcademicEventsPage() {
                   </span>
                 </div>
 
-                {(role === "faculty" || role === "student") && (
+                {(role === "teacher" || role === "student") && (
                   <Button
                     variant={event.registered ? "secondary" : "default"}
                     className="w-full"

@@ -5,7 +5,7 @@ import { useRole } from "@/lib/role-context"
 
 export function RoleSwitcher() {
   const { role } = useRole()
-  const Icon = role === "admin" ? Shield : role === "faculty" ? GraduationCap : User
+  const Icon = role === "admin" ? Shield : role === "teacher" ? GraduationCap : User
   const label = role.charAt(0).toUpperCase() + role.slice(1)
 
   return (

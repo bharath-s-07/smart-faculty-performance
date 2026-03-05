@@ -1,44 +1,44 @@
 const accountService = require("../services/accountService");
 
-async function createStaff(req, res, next) {
+async function createUser(req, res, next) {
   try {
-    const data = await accountService.createStaffAccount(req.user.id, req.body);
-    return res.status(201).json({ message: "Staff account created", data });
+    const data = await accountService.createUserAccount(req.user.id, req.body);
+    return res.status(201).json({ message: "User account created", data });
   } catch (error) {
     return next(error);
   }
 }
 
-async function listStaff(req, res, next) {
+async function listUsers(req, res, next) {
   try {
-    const data = await accountService.listStaffAccounts();
+    const data = await accountService.listUserAccounts();
     return res.json({ data });
   } catch (error) {
     return next(error);
   }
 }
 
-async function updateStaff(req, res, next) {
+async function updateUser(req, res, next) {
   try {
-    const data = await accountService.updateStaffAccount(req.params.id, req.body);
-    return res.json({ message: "Staff account updated", data });
+    const data = await accountService.updateUserAccount(req.user.id, req.params.id, req.body);
+    return res.json({ message: "User account updated", data });
   } catch (error) {
     return next(error);
   }
 }
 
-async function deleteStaff(req, res, next) {
+async function deleteUser(req, res, next) {
   try {
-    const data = await accountService.deleteStaffAccount(req.params.id);
-    return res.json({ message: "Staff account deleted", data });
+    const data = await accountService.deleteUserAccount(req.user.id, req.params.id);
+    return res.json({ message: "User account deleted", data });
   } catch (error) {
     return next(error);
   }
 }
 
 module.exports = {
-  createStaff,
-  listStaff,
-  updateStaff,
-  deleteStaff,
+  createUser,
+  listUsers,
+  updateUser,
+  deleteUser,
 };

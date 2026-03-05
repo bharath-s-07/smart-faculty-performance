@@ -34,7 +34,7 @@ export default function ReportsPage() {
   const [sortKey, setSortKey] = useState<SortKey>("overallScore")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
 
-  const data = role === "faculty"
+  const data = role === "teacher"
     ? reportEntries.filter((r) => r.facultyName === "Dr. Priya Sharma")
     : reportEntries
 
@@ -67,7 +67,7 @@ export default function ReportsPage() {
         <div>
           <h2 className="text-2xl font-bold text-foreground">Reports</h2>
           <p className="text-muted-foreground">
-            {role === "faculty"
+            {role === "teacher"
               ? "View your performance reports"
               : "View and export faculty performance reports"}
           </p>

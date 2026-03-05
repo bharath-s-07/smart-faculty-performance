@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { RoleProvider, useRole } from "@/lib/role-context"
 import { AppSidebar } from "@/components/app-sidebar"
 import { TopNavbar } from "@/components/top-navbar"
@@ -31,14 +31,29 @@ export default function DashboardLayout({
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
-  const { isAuthenticated } = useRole()
+  const pathname = usePathname()
+  const { isAuthenticated, isHydrated, role } = useRole()
 
   useEffect(() => {
+    if (!isHydrated) return
+
     if (!isAuthenticated) {
       router.replace("/login")
+      return
     }
-  }, [isAuthenticated, router])
 
-  if (!isAuthenticated) return null
+    const allowedForStudent = ["/dashboard", "/dashboard/feedback"]
+    if (role === "student" && !allowedForStudent.includes(pathname)) {
+      router.replace("/dashboard")
+      return
+    }
+
+    const allowedForTeacher = ["/dashboard", "/dashboard/faculty-performance", "/dashboard/feedback"]
+    if (role === "teacher" && !allowedForTeacher.includes(pathname)) {
+      router.replace("/dashboard")
+    }
+  }, [isAuthenticated, isHydrated, pathname, role, router])
+
+  if (!isHydrated || !isAuthenticated) return null
   return <>{children}</>
 }

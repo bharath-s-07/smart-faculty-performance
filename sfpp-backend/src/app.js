@@ -7,8 +7,12 @@ const logger = require("./config/logger");
 const { errorHandler, notFoundHandler } = require("./middlewares/errorMiddleware");
 
 const authRoutes = require("./routes/auth.routes");
-const accountRoutes = require("./routes/account.routes");
+const adminRoutes = require("./routes/admin.routes");
 const userRoutes = require("./routes/user.routes");
+const teacherRoutes = require("./routes/teachers.routes");
+const feedbackRoutes = require("./routes/feedback.routes");
+const performanceRoutes = require("./routes/performance.routes");
+const accountRoutes = require("./routes/account.routes");
 
 const app = express();
 
@@ -44,8 +48,12 @@ app.get("/health", async (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/teachers", teacherRoutes);
+app.use("/api/feedback", feedbackRoutes);
+app.use("/api/performance", performanceRoutes);
 app.use("/api/accounts", accountRoutes);
-app.use("/api", userRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

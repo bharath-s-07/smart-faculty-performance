@@ -1,204 +1,241 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRole } from "@/lib/role-context"
-import { feedbackEntries, facultyProfiles } from "@/lib/mock-data"
-import { StarRating } from "@/components/star-rating"
+import { listTeachers, type TeacherRecord } from "@/lib/teachers"
+import { getStudentFeedback, getTeacherFeedback, submitFeedback, type FeedbackItem } from "@/lib/feedback"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { toast } from "sonner"
-import { Search, Send, CheckCircle2 } from "lucide-react"
 
 export default function FeedbackPage() {
-  const { role } = useRole()
+  const { role, user } = useRole()
+  const [teachers, setTeachers] = useState<TeacherRecord[]>([])
+  const [studentFeedback, setStudentFeedback] = useState<FeedbackItem[]>([])
+  const [teacherFeedback, setTeacherFeedback] = useState<FeedbackItem[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    void bootstrap()
+  }, [role, user.id, user.email])
+
+  async function bootstrap() {
+    try {
+      setLoading(true)
+      const teacherRows = await listTeachers()
+      setTeachers(teacherRows)
+
+      if (role === "student") {
+        const feedback = await getStudentFeedback(user.id, 1, 100)
+        setStudentFeedback(feedback.items)
+      }
+      if (role === "teacher") {
+        const ownTeacher = teacherRows.find((item) => item.email.toLowerCase() === user.email.toLowerCase())
+        if (ownTeacher) {
+          const feedback = await getTeacherFeedback(ownTeacher.id, 1, 100)
+          setTeacherFeedback(feedback.items)
+        }
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to load feedback"
+      toast.error(message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-foreground">Feedback</h2>
-        <p className="text-muted-foreground">
+        <h2 className="text-2xl font-semibold">Feedback</h2>
+        <p className="text-slate-500">
           {role === "student"
-            ? "Submit and manage your feedback"
-            : role === "faculty"
-              ? "View feedback from students"
-              : "View all feedback across faculty"}
+            ? "Available Teachers and My Submitted Feedback"
+            : role === "teacher"
+              ? "View feedback submitted by students"
+              : "Feedback overview"}
         </p>
       </div>
 
-      {role === "student" && <StudentFeedbackView />}
-      {role === "faculty" && <FacultyFeedbackView />}
-      {role === "admin" && <AdminFeedbackView />}
+      {loading && <p className="text-sm text-slate-500">Loading feedback...</p>}
+
+      {role === "student" && (
+        <StudentFeedbackPanel teachers={teachers} submitted={studentFeedback} onSubmitted={bootstrap} />
+      )}
+      {role === "teacher" && <TeacherFeedbackPanel rows={teacherFeedback} />}
+      {role === "admin" && <AdminFeedbackPanel teachers={teachers} />}
     </div>
   )
 }
 
-function StudentFeedbackView() {
-  const [facultyId, setFacultyId] = useState("")
-  const [course, setCourse] = useState("")
-  const [rating, setRating] = useState(0)
+function StudentFeedbackPanel({
+  teachers,
+  submitted,
+  onSubmitted,
+}: {
+  teachers: TeacherRecord[]
+  submitted: FeedbackItem[]
+  onSubmitted: () => Promise<void>
+}) {
+  const [teacherId, setTeacherId] = useState("")
+  const [semester, setSemester] = useState(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-S${now.getMonth() < 6 ? "1" : "2"}`
+  })
+  const [ratingTeachingClarity, setRatingTeachingClarity] = useState("5")
+  const [ratingSubjectKnowledge, setRatingSubjectKnowledge] = useState("5")
+  const [ratingCommunicationSkills, setRatingCommunicationSkills] = useState("5")
+  const [ratingStudentInteraction, setRatingStudentInteraction] = useState("5")
+  const [ratingPunctuality, setRatingPunctuality] = useState("5")
+  const [ratingOverallSatisfaction, setRatingOverallSatisfaction] = useState("5")
   const [comment, setComment] = useState("")
-  const [submitted, setSubmitted] = useState(false)
 
-  const maxChars = 500
+  const activeTeachers = teachers.filter((teacher) => teacher.is_active)
+  const selectedTeacher = activeTeachers.find((teacher) => teacher.id === teacherId) || null
 
-  function handleSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!facultyId || !course || rating === 0 || comment.length < 10) {
-      toast.error("Please fill all fields with valid input")
+    if (!teacherId) {
+      toast.error("Please select a teacher")
       return
     }
-    setSubmitted(true)
-    toast.success("Feedback submitted successfully!")
-    setTimeout(() => {
-      setFacultyId("")
-      setCourse("")
-      setRating(0)
+    if (!semester.trim()) {
+      toast.error("Evaluation period is required")
+      return
+    }
+    try {
+      await submitFeedback({
+        teacher_id: teacherId,
+        semester: semester.trim(),
+        rating_teaching_clarity: Number(ratingTeachingClarity),
+        rating_subject_knowledge: Number(ratingSubjectKnowledge),
+        rating_communication_skills: Number(ratingCommunicationSkills),
+        rating_student_interaction: Number(ratingStudentInteraction),
+        rating_punctuality: Number(ratingPunctuality),
+        rating_overall_satisfaction: Number(ratingOverallSatisfaction),
+        comment,
+      })
+      toast.success("Feedback submitted successfully")
       setComment("")
-      setSubmitted(false)
-    }, 2000)
+      await onSubmitted()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Submission failed"
+      toast.error(message)
+    }
   }
 
-  const studentFeedback = feedbackEntries.filter((f) => f.studentName === "Ankit Verma")
-
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      {/* Submit Feedback Form */}
+    <div className="grid gap-4 xl:grid-cols-3">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Submit Feedback</CardTitle>
-          <CardDescription>Rate your faculty and share your experience</CardDescription>
+          <CardTitle>Available Teachers</CardTitle>
+          <CardDescription>Select a teacher to open the feedback form</CardDescription>
         </CardHeader>
-        <CardContent>
-          {submitted ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center">
-              <CheckCircle2 className="h-12 w-12 text-success" />
-              <p className="text-lg font-semibold text-foreground">Thank you!</p>
-              <p className="text-sm text-muted-foreground">Your feedback has been recorded.</p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="faculty">Faculty</Label>
-                <Select value={facultyId} onValueChange={setFacultyId}>
-                  <SelectTrigger id="faculty">
-                    <SelectValue placeholder="Select faculty" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {facultyProfiles.map((f) => (
-                      <SelectItem key={f.id} value={f.id}>
-                        {f.name} - {f.department}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="course">Course / Subject</Label>
-                <Input
-                  id="course"
-                  placeholder="e.g., Data Structures"
-                  value={course}
-                  onChange={(e) => setCourse(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Rating</Label>
-                <StarRating value={rating} onChange={setRating} />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="comment">Comments</Label>
-                <Textarea
-                  id="comment"
-                  placeholder="Share your experience (min 10 characters)..."
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value.slice(0, maxChars))}
-                  rows={4}
-                />
-                <p className="text-xs text-muted-foreground text-right">
-                  {comment.length}/{maxChars}
-                </p>
-              </div>
-
-              <Button type="submit" className="w-full gap-2">
-                <Send className="h-4 w-4" />
-                Submit Feedback
-              </Button>
-            </form>
+        <CardContent className="space-y-3">
+          {activeTeachers.length === 0 && (
+            <p className="text-sm text-slate-500">No active teachers are currently available.</p>
           )}
+          {activeTeachers.map((teacher) => (
+            <button
+              key={teacher.id}
+              type="button"
+              className={`w-full rounded-lg border p-3 text-left transition ${
+                teacherId === teacher.id ? "border-primary bg-primary/5" : "hover:bg-slate-50"
+              }`}
+              onClick={() => setTeacherId(teacher.id)}
+            >
+              <p className="font-medium">{teacher.name}</p>
+              <p className="text-sm text-slate-500">{teacher.department}</p>
+              <p className="text-xs text-slate-500">{teacher.designation}</p>
+            </button>
+          ))}
         </CardContent>
       </Card>
 
-      {/* Past Feedback */}
-      <Card>
+      <Card className="xl:col-span-2">
         <CardHeader>
-          <CardTitle className="text-base">Your Past Feedback</CardTitle>
-          <CardDescription>{studentFeedback.length} feedback entries</CardDescription>
+          <CardTitle>Feedback Form</CardTitle>
+          <CardDescription>
+            {selectedTeacher
+              ? `Submit feedback for ${selectedTeacher.name}`
+              : "Select a teacher from Available Teachers"}
+          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {studentFeedback.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">No feedback submitted yet.</p>
-          ) : (
-            studentFeedback.map((f) => (
-              <div key={f.id} className="rounded-lg border p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="font-medium text-foreground">{f.facultyName}</p>
-                  <StarRating value={f.rating} readonly size="sm" />
-                </div>
-                <p className="text-sm text-muted-foreground">{f.course} &middot; {f.date}</p>
-                <p className="text-sm text-muted-foreground leading-relaxed">{f.comment}</p>
+        <CardContent>
+          <form className="space-y-3" onSubmit={onSubmit}>
+            <Field label="Selected Teacher">
+              <Input value={selectedTeacher ? `${selectedTeacher.name} - ${selectedTeacher.department}` : ""} disabled />
+            </Field>
+            <Field label="Evaluation Period">
+              <Input value={semester} onChange={(e) => setSemester(e.target.value)} placeholder="e.g. 2026-S1" />
+            </Field>
+            <div className="grid gap-3 md:grid-cols-2">
+              <RatingField label="Teaching Clarity" value={ratingTeachingClarity} onChange={setRatingTeachingClarity} />
+              <RatingField label="Subject Knowledge" value={ratingSubjectKnowledge} onChange={setRatingSubjectKnowledge} />
+              <RatingField label="Communication Skills" value={ratingCommunicationSkills} onChange={setRatingCommunicationSkills} />
+              <RatingField label="Student Interaction" value={ratingStudentInteraction} onChange={setRatingStudentInteraction} />
+              <RatingField label="Punctuality" value={ratingPunctuality} onChange={setRatingPunctuality} />
+              <RatingField
+                label="Overall Satisfaction"
+                value={ratingOverallSatisfaction}
+                onChange={setRatingOverallSatisfaction}
+              />
+            </div>
+            <Field label="Additional Comments (Optional)">
+              <Textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} />
+            </Field>
+            <Button className="w-full" type="submit" disabled={!selectedTeacher}>
+              Submit Feedback
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="xl:col-span-3">
+        <CardHeader>
+          <CardTitle>My Submitted Feedback</CardTitle>
+          <CardDescription>{submitted.length} entries</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {submitted.length === 0 && <p className="text-sm text-slate-500">No feedback submitted yet.</p>}
+          {submitted.map((row) => (
+            <div key={row.id} className="rounded-lg border p-3">
+              <div className="flex items-center justify-between">
+                <p className="font-medium">{row.teacher_name}</p>
+                <Badge variant="secondary">{row.average_rating} / 5</Badge>
               </div>
-            ))
-          )}
+              <p className="text-sm text-slate-500">{row.semester} • {new Date(row.created_at).toLocaleDateString()}</p>
+              <p className="text-sm mt-1">{row.comment || "-"}</p>
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>
   )
 }
 
-function FacultyFeedbackView() {
-  const facultyFeedback = feedbackEntries.filter((f) => f.facultyId === "f1")
-
+function TeacherFeedbackPanel({ rows }: { rows: FeedbackItem[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Received Feedback</CardTitle>
-        <CardDescription>
-          {facultyFeedback.length} feedback entries from students
-        </CardDescription>
+        <CardTitle>Student Feedback</CardTitle>
+        <CardDescription>{rows.length} entries</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {facultyFeedback.map((f) => (
-          <div key={f.id} className="rounded-lg border p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-foreground">{f.studentName}</p>
-                <p className="text-sm text-muted-foreground">{f.course} &middot; {f.date}</p>
-              </div>
-              <StarRating value={f.rating} readonly size="sm" />
+      <CardContent className="space-y-3">
+        {rows.length === 0 && <p className="text-sm text-slate-500">No feedback received yet.</p>}
+        {rows.map((row) => (
+          <div key={row.id} className="rounded-lg border p-3">
+            <div className="flex justify-between">
+              <p className="font-medium">{row.student_name || "Student"}</p>
+              <Badge>{row.average_rating} / 5</Badge>
             </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">{f.comment}</p>
+            <p className="text-xs text-slate-500">{row.semester} • {new Date(row.created_at).toLocaleDateString()}</p>
+            <p className="text-sm mt-1">{row.comment || "-"}</p>
           </div>
         ))}
       </CardContent>
@@ -206,86 +243,92 @@ function FacultyFeedbackView() {
   )
 }
 
-function AdminFeedbackView() {
-  const [search, setSearch] = useState("")
-  const [filterRating, setFilterRating] = useState("all")
+function AdminFeedbackPanel({ teachers }: { teachers: TeacherRecord[] }) {
+  const [teacherId, setTeacherId] = useState("")
+  const [rows, setRows] = useState<FeedbackItem[]>([])
 
-  const filtered = feedbackEntries.filter((f) => {
-    const matchesSearch =
-      f.facultyName.toLowerCase().includes(search.toLowerCase()) ||
-      f.studentName.toLowerCase().includes(search.toLowerCase()) ||
-      f.course.toLowerCase().includes(search.toLowerCase())
-    const matchesRating =
-      filterRating === "all" || f.rating === Number(filterRating)
-    return matchesSearch && matchesRating
-  })
+  useEffect(() => {
+    if (!teacherId) return
+    void loadTeacherRows(teacherId)
+  }, [teacherId])
+
+  async function loadTeacherRows(id: string) {
+    try {
+      const payload = await getTeacherFeedback(id, 1, 100)
+      setRows(payload.items)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to load feedback"
+      toast.error(message)
+    }
+  }
+
+  const average = useMemo(() => {
+    if (rows.length === 0) return 0
+    return Number((rows.reduce((sum, row) => sum + row.average_rating, 0) / rows.length).toFixed(2))
+  }, [rows])
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-base">All Feedback</CardTitle>
-            <CardDescription>{filtered.length} entries</CardDescription>
-          </div>
-          <div className="flex gap-2">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search..."
-                className="pl-9 w-48"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Select value={filterRating} onValueChange={setFilterRating}>
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Ratings</SelectItem>
-                {[5, 4, 3, 2, 1].map((r) => (
-                  <SelectItem key={r} value={String(r)}>
-                    {r} Star{r > 1 ? "s" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <CardTitle>Teacher Feedback Overview</CardTitle>
+        <CardDescription>Filtered by teacher</CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Faculty</TableHead>
-                <TableHead>Student</TableHead>
-                <TableHead>Course</TableHead>
-                <TableHead>Rating</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="hidden lg:table-cell">Comment</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((f) => (
-                <TableRow key={f.id}>
-                  <TableCell className="font-medium">{f.facultyName}</TableCell>
-                  <TableCell>{f.studentName}</TableCell>
-                  <TableCell>{f.course}</TableCell>
-                  <TableCell>
-                    <StarRating value={f.rating} readonly size="sm" />
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{f.date}</TableCell>
-                  <TableCell className="hidden max-w-xs lg:table-cell">
-                    <p className="text-sm text-muted-foreground line-clamp-2">{f.comment}</p>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+      <CardContent className="space-y-3">
+        <Select value={teacherId} onValueChange={setTeacherId}>
+          <SelectTrigger className="w-72">
+            <SelectValue placeholder="Select teacher" />
+          </SelectTrigger>
+          <SelectContent>
+            {teachers.map((teacher) => (
+              <SelectItem key={teacher.id} value={teacher.id}>
+                {teacher.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {teacherId && (
+          <div>
+            <p className="text-sm text-slate-500">Average rating: {average} / 5</p>
+            <p className="text-sm text-slate-500">Total feedback: {rows.length}</p>
+          </div>
+        )}
       </CardContent>
     </Card>
+  )
+}
+
+function RatingField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <Field label={label}>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger>
+          <SelectValue placeholder="Select rating" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="5">5 - Excellent</SelectItem>
+          <SelectItem value="4">4 - Good</SelectItem>
+          <SelectItem value="3">3 - Average</SelectItem>
+          <SelectItem value="2">2 - Needs Improvement</SelectItem>
+          <SelectItem value="1">1 - Poor</SelectItem>
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <Label>{label}</Label>
+      {children}
+    </div>
   )
 }

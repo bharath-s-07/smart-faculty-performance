@@ -104,7 +104,7 @@ export default function DocumentsPage() {
   }
 
   const filteredDocs =
-    role === "faculty"
+    role === "teacher"
       ? docs.filter((d) => d.uploadedBy === "Dr. Priya Sharma")
       : docs
 
@@ -113,7 +113,7 @@ export default function DocumentsPage() {
       <div>
         <h2 className="text-2xl font-bold text-foreground">Documents</h2>
         <p className="text-muted-foreground">
-          {role === "faculty"
+          {role === "teacher"
             ? "Upload and manage your documents"
             : "Review and manage faculty documents"}
         </p>
@@ -121,7 +121,7 @@ export default function DocumentsPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Upload form (faculty only) */}
-        {role === "faculty" && (
+        {role === "teacher" && (
           <Card className="lg:col-span-1">
             <CardHeader>
               <CardTitle className="text-base">Upload Document</CardTitle>
@@ -193,7 +193,7 @@ export default function DocumentsPage() {
         )}
 
         {/* Documents Table */}
-        <Card className={role === "faculty" ? "lg:col-span-2" : "lg:col-span-3"}>
+        <Card className={role === "teacher" ? "lg:col-span-2" : "lg:col-span-3"}>
           <CardHeader>
             <CardTitle className="text-base">
               {role === "admin" ? "All Documents" : "My Documents"}
@@ -244,7 +244,7 @@ export default function DocumentsPage() {
                             <Download className="h-4 w-4" />
                             <span className="sr-only">Download</span>
                           </Button>
-                          {role === "faculty" && (
+                          {role === "teacher" && (
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                               <RefreshCw className="h-4 w-4" />
                               <span className="sr-only">Replace</span>

@@ -4,7 +4,11 @@ const feedbackController = require("../controllers/feedbackController");
 const authMiddleware = require("../middlewares/authMiddleware");
 const roleMiddleware = require("../middlewares/roleMiddleware");
 const validate = require("../middlewares/validate");
-const { createFeedbackSchema, feedbackQuerySchema } = require("../validations/feedbackValidation");
+const {
+  createFeedbackSchema,
+  feedbackListQuerySchema,
+  feedbackIdParamSchema,
+} = require("../validations/feedbackValidation");
 
 const router = express.Router();
 
@@ -24,10 +28,19 @@ router.post(
 );
 
 router.get(
-  "/faculty/:id",
+  "/teacher/:id",
   authMiddleware,
-  validate(feedbackQuerySchema, "query"),
-  feedbackController.getFeedbackForFaculty
+  validate(feedbackIdParamSchema, "params"),
+  validate(feedbackListQuerySchema, "query"),
+  feedbackController.getFeedbackForTeacher
+);
+
+router.get(
+  "/student/:id",
+  authMiddleware,
+  validate(feedbackIdParamSchema, "params"),
+  validate(feedbackListQuerySchema, "query"),
+  feedbackController.getFeedbackForStudent
 );
 
 module.exports = router;

@@ -6,6 +6,7 @@ const {
 } = require("../config/database");
 
 const User = require("./User");
+const Teacher = require("./Teacher");
 const FacultyProfile = require("./FacultyProfile");
 const StudentFeedback = require("./StudentFeedback");
 const FacultyPerformance = require("./FacultyPerformance");
@@ -21,6 +22,7 @@ module.exports = {
   disconnectDatabase,
   isConnected,
   User,
+  Teacher,
   FacultyProfile,
   StudentFeedback,
   FacultyPerformance,

@@ -5,14 +5,14 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   messageEl.textContent = "";
 
-  const identifier = document.getElementById("identifier").value.trim();
+  const email = document.getElementById("identifier").value.trim().toLowerCase();
   const password = document.getElementById("password").value;
 
   try {
     const response = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ email, password }),
     });
     const payload = await response.json();
     if (!response.ok) {
@@ -24,13 +24,8 @@ form.addEventListener("submit", async (event) => {
     localStorage.setItem("sms_user", JSON.stringify(data.user));
     localStorage.setItem("sms_must_change_password", String(Boolean(data.mustChangePassword)));
 
-    if (data.user.role === "STAFF") {
-      window.location.href = "/staff-dashboard.html";
-      return;
-    }
-
-    if (["FACULTY", "STUDENT"].includes(data.user.role) && data.mustChangePassword) {
-      window.location.href = "/change-password.html";
+    if (data.redirectTo) {
+      window.location.href = data.redirectTo;
       return;
     }
 

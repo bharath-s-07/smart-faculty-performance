@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button"
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
+  "/dashboard/user-management": "User Management",
   "/dashboard/faculty-performance": "Faculty Performance",
   "/dashboard/feedback": "Feedback",
   "/dashboard/reports": "Reports",
@@ -119,10 +120,14 @@ export function TopNavbar() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings">Settings</Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              {user.role === "admin" && (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/settings">Settings</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem
                 onClick={() => {
                   logout()

@@ -11,6 +11,7 @@ import {
   FolderOpen,
   CalendarDays,
   Settings,
+  UserCog,
   LogOut,
   GraduationCap,
 } from "lucide-react"
@@ -31,14 +32,15 @@ import {
 } from "@/components/ui/sidebar"
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "faculty", "student"] },
-  { href: "/dashboard/faculty-performance", label: "Faculty Performance", icon: BarChart3, roles: ["admin", "faculty"] },
-  { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquare, roles: ["admin", "faculty", "student"] },
-  { href: "/dashboard/reports", label: "Reports", icon: FileText, roles: ["admin", "faculty"] },
-  { href: "/dashboard/notifications", label: "Notifications", icon: Bell, roles: ["admin", "faculty", "student"] },
-  { href: "/dashboard/documents", label: "Documents", icon: FolderOpen, roles: ["admin", "faculty"] },
-  { href: "/dashboard/academic-events", label: "Academic Events", icon: CalendarDays, roles: ["admin", "faculty", "student"] },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings, roles: ["admin", "faculty", "student"] },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "teacher"] },
+  { href: "/dashboard/user-management", label: "User Management", icon: UserCog, roles: ["admin"] },
+  { href: "/dashboard/faculty-performance", label: "Faculty Performance", icon: BarChart3, roles: ["admin", "teacher"] },
+  { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquare, roles: ["admin", "teacher", "student"] },
+  { href: "/dashboard/reports", label: "Reports", icon: FileText, roles: ["admin"] },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell, roles: ["admin"] },
+  { href: "/dashboard/documents", label: "Documents", icon: FolderOpen, roles: ["admin"] },
+  { href: "/dashboard/academic-events", label: "Academic Events", icon: CalendarDays, roles: ["admin"] },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings, roles: ["admin"] },
 ]
 
 export function AppSidebar() {

@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
+import { useEffect } from "react"
 import {
   clearStoredSession,
   getStoredSession,
@@ -16,9 +17,9 @@ const guestUser: AuthUser = {
   id: "guest",
   name: "Guest User",
   username: "guest",
-  email: "guest@artscollege.edu",
+  email: "guest@student.in",
   role: "student",
-  department: "Commerce",
+  department: "General",
   status: "inactive",
   belongsToArtsCollege: true,
   avatar: "GU",
@@ -28,6 +29,7 @@ interface RoleContextValue {
   role: Role
   user: AuthUser
   isAuthenticated: boolean
+  isHydrated: boolean
   setSession: (session: AuthSession) => void
   logout: () => void
 }
@@ -35,7 +37,13 @@ interface RoleContextValue {
 const RoleContext = createContext<RoleContextValue | null>(null)
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [session, setSessionState] = useState<AuthSession | null>(() => getStoredSession())
+  const [session, setSessionState] = useState<AuthSession | null>(null)
+  const [isHydrated, setIsHydrated] = useState(false)
+
+  useEffect(() => {
+    setSessionState(getStoredSession())
+    setIsHydrated(true)
+  }, [])
 
   const value = useMemo<RoleContextValue>(() => {
     const user = session?.user ?? guestUser
@@ -46,6 +54,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       role,
       user,
       isAuthenticated,
+      isHydrated,
       setSession: (nextSession) => {
         setStoredSession(nextSession)
         setSessionState(nextSession)
@@ -55,7 +64,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         setSessionState(null)
       },
     }
-  }, [session])
+  }, [isHydrated, session])
 
   return (
     <RoleContext.Provider value={value}>

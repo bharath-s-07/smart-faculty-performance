@@ -4,39 +4,39 @@ const authMiddleware = require("../middlewares/authMiddleware");
 const roleMiddleware = require("../middlewares/roleMiddleware");
 const validate = require("../middlewares/validate");
 const {
-  createStaffSchema,
-  updateStaffSchema,
-  staffIdParamSchema,
+  createUserSchema,
+  updateUserSchema,
+  userIdParamSchema,
 } = require("../validations/accountValidation");
 
 const router = express.Router();
 
-// Admin-only staff lifecycle management.
+// Admin-only user lifecycle management.
 router.post(
-  "/staff",
+  "/users",
   authMiddleware,
   roleMiddleware(["ADMIN"]),
-  validate(createStaffSchema),
-  accountController.createStaff
+  validate(createUserSchema),
+  accountController.createUser
 );
 
-router.get("/staff", authMiddleware, roleMiddleware(["ADMIN"]), accountController.listStaff);
+router.get("/users", authMiddleware, roleMiddleware(["ADMIN"]), accountController.listUsers);
 
 router.patch(
-  "/staff/:id",
+  "/users/:id",
   authMiddleware,
   roleMiddleware(["ADMIN"]),
-  validate(staffIdParamSchema, "params"),
-  validate(updateStaffSchema),
-  accountController.updateStaff
+  validate(userIdParamSchema, "params"),
+  validate(updateUserSchema),
+  accountController.updateUser
 );
 
 router.delete(
-  "/staff/:id",
+  "/users/:id",
   authMiddleware,
   roleMiddleware(["ADMIN"]),
-  validate(staffIdParamSchema, "params"),
-  accountController.deleteStaff
+  validate(userIdParamSchema, "params"),
+  accountController.deleteUser
 );
 
 module.exports = router;

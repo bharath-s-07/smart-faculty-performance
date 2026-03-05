@@ -4,7 +4,7 @@ const { connectDatabase, disconnectDatabase, User } = require("../models");
 
 async function seedAdmin() {
   const adminName = process.env.ADMIN_NAME || "System Admin";
-  const adminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const adminEmail = (process.env.ADMIN_EMAIL || "system@admin.in").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || "";
 
   if (!adminEmail || !adminPassword) {
